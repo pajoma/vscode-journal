@@ -21,7 +21,7 @@ import * as vscode from 'vscode';
 import * as Path from 'path';
 import { SCOPE_DEFAULT } from '../../shared/config/configuration';
 import { firstDayOfWeek } from 'journal-core';
-import { getDateFromPath, getWeekFromPath } from '../../shared/paths';
+import { getDateFromPath, getWeekFromPath, isInside, pathKey } from '../../shared/paths';
 import { JournalController, Input } from '../../shared/model/index';
 import { Direction, nearestEntry } from './entry-walk';
 import moment = require("moment");
@@ -96,10 +96,10 @@ function resolveScopeFromPath(ctrl: JournalController, fsPath: string): string {
             // ignore unresolvable scope
         }
     }
-    candidates.sort((a, b) => b.base.length - a.base.length);
-    const normalizedPath = Path.normalize(fsPath);
+    candidates.sort((a, b) => pathKey(b.base).length - pathKey(a.base).length);
+    const normalizedPath = pathKey(fsPath);
     for (const c of candidates) {
-        if (normalizedPath.startsWith(c.base + Path.sep) || normalizedPath === c.base) {
+        if (isInside(normalizedPath, c.base) || normalizedPath === pathKey(c.base)) {
             return c.scope;
         }
     }
