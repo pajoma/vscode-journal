@@ -336,3 +336,26 @@ function numbers(match: RegExpExecArray | null, seen: Set<PathVariable>): Partia
  * `${homeDir}` gives `C:\Users\…`, VS Code's fsPath `c:\Users\…` (#327).
  */
 const slashed = (path: string) => path.replace(/\\/g, '/').replace(/^(\/?)([A-Za-z]):/, (_, slash: string, drive: string) => slash + drive.toLowerCase() + ':');
+
+/**
+ * The path as a comparison key: forward slashes, a lowercase Windows drive
+ * letter, and no trailing separators (keeping the root `/` or `c:/`) (#340).
+ */
+export function pathKey(path: string): string {
+    if (!path) { return ''; }
+    const normalized = slashed(path).replace(/\/+$/, '');
+    if (normalized === '') { return '/'; }
+    return /^[a-z]:$/.test(normalized) ? normalized + '/' : normalized;
+}
+
+/**
+ * Whether `path` lies strictly below `folder`, comparing with forward slashes,
+ * a lowercase Windows drive letter, and ignoring trailing separators (#340).
+ */
+export function isInside(path: string, folder: string): boolean {
+    if (!folder) { return false; }
+    const p = pathKey(path);
+    const f = pathKey(folder);
+    const prefix = f.endsWith('/') ? f : f + '/';
+    return p.startsWith(prefix);
+}

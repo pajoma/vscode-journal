@@ -22,7 +22,7 @@ import { JournalPaths, JournalScopes, JournalSettings, Layout, replaceLinkTarget
 import { fileExists } from '../../shared/fs/fs-exists';
 import { filesBelow, filesOfTemplate, templateSegments } from '../../shared/fs/template-walk';
 import { IFileSystem } from '../../shared/model/index';
-import { entryTemplate, matchPathTemplate, matchTemplateInput, notesTemplate, validDate, weekTemplate } from '../../shared/paths';
+import { entryTemplate, isInside, matchPathTemplate, matchTemplateInput, notesTemplate, validDate, weekTemplate } from '../../shared/paths';
 
 type Config = JournalSettings & JournalScopes & JournalPaths;
 
@@ -298,8 +298,7 @@ function extensions(config: Config): string[] {
 
 /** Removes the folder and its parents while they are empty, up to (not including) the base. */
 async function removeEmptyFolders(fs: IFileSystem, folder: string, base: string): Promise<void> {
-    const root = Path.normalize(base);
-    for (let dir = Path.normalize(folder); dir.startsWith(root + Path.sep); dir = Path.dirname(dir)) {
+    for (let dir = Path.normalize(folder); isInside(dir, base); dir = Path.dirname(dir)) {
         try {
             if ((await fs.readDirectory(dir)).length > 0) { return; }
             await fs.delete(dir);

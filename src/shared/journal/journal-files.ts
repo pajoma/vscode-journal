@@ -21,7 +21,7 @@ import * as Path from 'path';
 import { dayWikiTarget, JournalPaths, JournalScopes, JournalSettings, noteTitle, noteWikiTargets, weekWikiTarget, WikiNote } from 'journal-core';
 import { filesBelow, filesOfTemplate, templateSegments } from '../fs/template-walk';
 import { IFileSystem } from '../model/index';
-import { entryTemplate, matchPathTemplate } from '../paths';
+import { entryTemplate, isInside, matchPathTemplate } from '../paths';
 
 type Config = JournalSettings & JournalScopes & JournalPaths;
 
@@ -85,7 +85,7 @@ export async function scanJournalFiles(fs: IFileSystem, config: Config): Promise
     const attachments: { path: string; scope: string }[] = [];
     for (const file of await filesBelow(fs, folders.map(f => f.folder))) {
         if (entryFiles.has(Path.normalize(file))) { continue; }
-        const owner = folders.find(f => Path.normalize(file).startsWith(f.folder + Path.sep));
+        const owner = folders.find(f => isInside(file, f.folder));
         if (!owner) { continue; }
         if (extensions.has(Path.extname(file).slice(1))) {
             notes.push({ path: file, title: noteTitle(file, owner.filePattern), scope: owner.scope });

@@ -20,7 +20,7 @@
 import * as os from 'os';
 import * as Path from 'path';
 import { IFileSystem, JFileType } from '../model/index';
-import { matchPathSegment, matchPathTemplate } from '../paths';
+import { isInside, matchPathSegment, matchPathTemplate, pathKey } from '../paths';
 
 /**
  * The fixed folder a path template starts with (up to the first variable)
@@ -88,7 +88,7 @@ export async function filesBelow(fs: IFileSystem, folders: string[], extensions?
     };
     // a folder below another one is walked with it
     const roots = folders.map(folder => Path.normalize(folder))
-        .filter((folder, i, all) => !all.some((other, j) => j !== i && (folder.startsWith(other + Path.sep) || (folder === other && j < i))));
+        .filter((folder, i, all) => !all.some((other, j) => j !== i && (isInside(folder, other) || (pathKey(folder) === pathKey(other) && j < i))));
     for (const root of roots) { await walk(root); }
     return [...found].sort();
 }

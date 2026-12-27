@@ -17,8 +17,8 @@
 'use strict';
 
 import * as vscode from 'vscode';
-import * as Path from 'path';
 import { JournalController } from '../model/index';
+import { isInside } from '../paths';
 
 /**
  * Files below a journal base (or the scope root): wiki links (#92) and issue
@@ -26,7 +26,6 @@ import { JournalController } from '../model/index';
  */
 export function inJournal(ctrl: Pick<JournalController, 'config'>, uri: vscode.Uri): boolean {
     if (uri.scheme !== 'file') { return false; }
-    const file = Path.normalize(uri.fsPath);
     const folders = [ctrl.config.getScopeRoot(), ...ctrl.config.getScopeList().map(scope => ctrl.config.getBasePath(scope.isDefault ? undefined : scope.name))];
-    return folders.some(folder => folder && file.startsWith(Path.normalize(folder) + Path.sep));
+    return folders.some(folder => isInside(uri.fsPath, folder));
 }

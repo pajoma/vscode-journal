@@ -21,6 +21,7 @@ import * as vscode from 'vscode';
 import * as Path from 'path';
 import { LayoutDefinition, SCOPE_DEFAULT } from 'journal-core';
 import { JournalController } from '../../../shared/model/index';
+import { isInside, pathKey } from '../../../shared/paths';
 import { migrate, Move, MoveKind, planLinkChanges, planMigration } from '../migration';
 import { MigrationPanel } from '../ui/migration-panel';
 import { MigrationView } from '../ui/migration-view';
@@ -120,8 +121,8 @@ export class MigrateLayoutCommand implements vscode.Command, vscode.Disposable {
     /** A path relative to the base of the move's scope (or of the scope it lies in), with "/". */
     private relative(file: string, move?: Move): string {
         const scopes = move ? [move.scope] : this.ctrl.config.getScopeList().map(scope => scope.name);
-        const bases = scopes.map(scope => this.ctrl.config.getBasePath(scope)).sort((a, b) => b.length - a.length);
-        const base = bases.find(b => Path.normalize(file).startsWith(Path.normalize(b) + Path.sep));
+        const bases = scopes.map(scope => this.ctrl.config.getBasePath(scope)).sort((a, b) => pathKey(b).length - pathKey(a).length);
+        const base = bases.find(b => isInside(file, b));
         return (base ? Path.relative(base, file) : file).split(Path.sep).join('/');
     }
 
@@ -144,9 +145,9 @@ export class MigrateLayoutCommand implements vscode.Command, vscode.Disposable {
 
     /** Whether an editor has unsaved changes of a file below a journal base. */
     private hasUnsavedJournalFiles(): boolean {
-        const bases = this.ctrl.config.getScopeList().map(scope => Path.normalize(this.ctrl.config.getBasePath(scope.isDefault ? undefined : scope.name)));
+        const bases = this.ctrl.config.getScopeList().map(scope => this.ctrl.config.getBasePath(scope.isDefault ? undefined : scope.name));
         return vscode.workspace.textDocuments.some(doc => doc.isDirty && doc.uri.scheme === 'file'
-            && bases.some(base => Path.normalize(doc.uri.fsPath).startsWith(base + Path.sep)));
+            && bases.some(base => isInside(doc.uri.fsPath, base)));
     }
 
     /** Offers to remove the layouts of `journal.patternHistory` that have no files left. */
